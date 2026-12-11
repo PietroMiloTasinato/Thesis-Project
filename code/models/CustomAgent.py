@@ -2,7 +2,7 @@ import ollama
 import wikipedia
 #import .CustomClient
 
-MODEL = "internlm/interns1:mini" #"llama3.1" "qwen3.5:27b" "gemma4:26b" "internlm/interns1:mini"
+MODEL = "llama3.1" #"llama3.1" "qwen3.5:27b" "gemma4:26b" "internlm/interns1:mini"
 HOST = "http://localhost:11434"
 MAX_TOOL_ROUNDS = 5  # safety limit so a looping model can't run forever
 

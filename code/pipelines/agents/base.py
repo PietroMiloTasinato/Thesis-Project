@@ -16,7 +16,7 @@ class BaseAgent(ABC):
         #print(messages)
         #return self.api_client.call(messages=messages) # for openAI client
         return self.api_client.call(messages=messages) # for CustomClient
-        
+
     def _format_target_paper(self, paper: Dict[str, Any]) -> str:
         return f"Target paper title: {paper.get('title')} \nTarget paper abstract: {paper.get('abstract')} \n\n"
 

@@ -4,8 +4,8 @@ from tqdm.auto import tqdm
 from pipelines.agents import (
 
     ProblemFinder, ProblemValidator,
-    MethodValidator,
-    ExperimentValidator
+    MethodValidator,MethodFinder,
+    ExperimentValidator, ExperimentFinder
 )
 from utils.evaluation import get_avg_feedbacks_score, get_num_feedbacks_scores
 
@@ -14,9 +14,11 @@ class ReviewPipeline:
     def __init__(self, api_client=None, iterations: int = 3):
 
         self.iterations = max(1, iterations)
-        self.problem_identifier = ProblemFinder(api_client)
+        self.problem_finder = ProblemFinder(api_client)
         self.problem_validator = ProblemValidator(api_client)
+        self.method_finder = MethodFinder(api_client)
         self.method_validator = MethodValidator(api_client)
+        self.experiment_finder = ExperimentFinder(api_client)
         self.experiment_validator = ExperimentValidator(api_client)
 
         self._labels = [
@@ -29,6 +31,8 @@ class ReviewPipeline:
     def _log(self, message: str) -> None:
         tqdm.write(str(message))
 
+    #Return a left-justified string of length width.
+    #Padding is done using the specified fill character (default is a space).
     def _fmt(self, label: str) -> str:
         return f'[{label.ljust(self._label_width)}]'
 
@@ -39,7 +43,7 @@ class ReviewPipeline:
         
         
 
-        print("RESEARCH PIPELINE | start Problem")
+        print("REVIEW PIPELINE | start Problem")
         # Problem validation
         for i in range(self.iterations):
             

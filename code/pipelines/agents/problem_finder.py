@@ -2,8 +2,6 @@ import re
 from typing import Dict, List
 
 from .base import BaseAgent
-from utils.evaluation import get_low_score_feedbacks
-from utils.formatting import list_of_items_to_grammatical_text
 
 
 class ProblemFinder(BaseAgent):
@@ -17,35 +15,42 @@ class ProblemFinder(BaseAgent):
         self.messages: List[Dict[str, str]] = [
             {'role': 'system', 'content': self.system_prompt}
         ]
-        self.generated: bool = False
 
     def reset(self):
         self.messages = [{'role': 'system', 'content': self.system_prompt}]
-        self.generated = False
 
     def run(self, context: Dict) -> Dict:
-        do_generation = (not self.generated) or (context.get('problem') is None)
+        if(context["content"] != None):
 
-        if do_generation:
+            responses = ""
+            
+            for section in context["content"]:
+                self.reset()
+                responses += (section.key() + ": " + self._chat(user_prompt=self._identify_prolem_form_sections(section)) )
+                #self.generated = True
+            
             self.reset()
-            response = self._chat(user_prompt=self._idfentify_prolem_form_sections(context))
-            self.generated = True
-            return self.parse_output(response)
-        else:
-            response = self._chat(user_prompt=self._build_refinement_prompt(context))
-            return self.parse_output(response)
 
+            response = self._chat(user_prompt=self._find_problem_from_list(responses))
+            return self.parse_output(response)
+    
+        else: 
+
+            # maybe throw an Exception?
+            print("error with context dictionary: null dictionary")
+            return {}
+            
     def _chat(self, user_prompt: str) -> str:
         self.messages.append({'role': 'user', 'content': user_prompt})
         assistant_reply = self.call(messages=self.messages)
         self.messages.append({'role': 'assistant', 'content': assistant_reply})
         return assistant_reply
 
-    def _idfentify_prolem_form_sections(self, section) -> str:
+    def _identify_prolem_form_sections(self, section) -> str:
         # Intro
         prompt = (
-            "You are going to find a research problem starting from reading each section in a research paper. "
-            f"This will be based on the full text of the target paper, that you will read in instalments in order to better identify the main problem the paper wants to adress"
+            "You are going to find a research problem by reading each section in a research paper. "
+            "This will be based on the full text of the target paper, that you will read in instalments in order to better identify the main problem the paper wants to adress"
         )
         # Understanding
         prompt += (
@@ -55,55 +60,43 @@ class ProblemFinder(BaseAgent):
         # Approach
         prompt += (
             "Your approach should be systematic: \n"
-            "- Start by thoroughly reading the assigned section. \n"
-            "- Then generate a  \n"
+            "- Start by thoroughly reading the assigned section.\n"
+            "- Find out whether this section contains a clear explaination of the problem that the paper tries to address.\n"
+            "- If the paper in question tries to tackle more than one problem, then you should try to identify as many as you can.\n"
+            "- Then if the section contains an explaination of the problem that the paper tries to tackle, try to explain the problem you identified otherwise just say that the section you analized does not contain any problem.\n"
            )
         # Materials
         prompt += (
-            "I am going to provide a section of the target paper as follows: \n\n"
+            "I am going to provide first the title of the section and then the content of the section from the target paper as follows: \n\n"
             + section.key() + "\n" + section.value()
-        )
-        # Final
-        prompt += (
-            "With the provided target paper, related papers, and entities, your objective now is to formulate a research problem that not only builds upon these existing studies but also strives to be original, clear, feasible, relevant, and significant. "
-            "Before crafting the research problem, revisit the title and abstract of the target paper, to ensure it remains the focal point of your research problem identification process. \n\n"
-            f"{self._format_target_paper(context['paper'])}"
-            "Then, following your review of the above content, please proceed to generate one research problem with the rationale, in the format of \nProblem: \nRationale: \n"
         )
         return prompt
 
-    def _build_refinement_prompt(self, context) -> str:
-        target_feedbacks, other_feedbacks = get_low_score_feedbacks(context['problem_feedbacks'])
+    def _find_problem_from_list(self, sections:str) -> str:
 
-        # Intro
-        prompt = f"You are going to refine the research problem that you formulated, which is: '{context.get('problem')}'. \n\n"
-        # Understanding
-        prompt += (
-            f"Expert reviewers have evaluated this problem across five dimensions: Clarity, Relevance, Originality, Feasibility, and Significance, and identified key areas for improvement in {list_of_items_to_grammatical_text(target_feedbacks)}. "
-            f"Your challenge is to enhance these aspects while maintaining the strengths in {list_of_items_to_grammatical_text(other_feedbacks)}. \n\n"
+        prompt = (
+            "Now you are going to read a list of summarized sections from a scientific paper.\n"
+            "You must read them all very carefully and from them you must find and describe the main problem that the paper tries to adress.\n"
+            "In case the paper is a collection of different papers that all have a similar overarching topic, you just need to find that topic.\n"
+            "The list of sections is reported below, each section comes with the title that the authors used "
         )
-        # Approach
+
+        prompt += sections
+
         prompt += (
-            "Please follow this systematic approach for refinement: \n"
-            "- Begin with a comprehensive review of your research problem and its underlying rationale, while revisiting the context above in which it was formulated, including the target paper, related papers, and entities. \n"
-            f"- Next, familiarize yourself with the definitions of the target evaluation criteria identified as the primary areas for improvement: {list_of_items_to_grammatical_text(target_feedbacks)}, and then proceed to carefully read the reviews and feedback provided by expert reviewers on these criteria. \n"
-            "- Finally, based on the insights gained from the reviews and feedback, refine your research problem and its rationale, ensuring that the revised problem is original, clear, feasible, relevant, and significant to its field. \n\n"
+            "\nAfter having analyzed all the sections in the paper and having detected the main problem the article tries to tackle, you must explain it.\n"
+            "In order to explain it you must try to use all the information provided in the article, not just the section that contains the problem.\n"
+            "Try to explain the problem staying as close to the article as you can, use only the terms used in the scientific paper.\n"
+            "Usually most papers include an explaination of the problem they intend to tackle, if you are able to find it you should use the one provided by the article.\n"
+            "The explaination of the problem will be considered the problem's Rationale, or simply Rationale.\n"
+            "Then, following your review of the above content, please proceed to write ypur answer in the format of \ntarget_Problem: \ntarget_Problem_Rationale: \n"
         )
-        # Materials
-        prompt += (
-            f"I am going to provide the previous problem with its rationale, followed by each of the evaluation criteria, reviews, and feedback for {list_of_items_to_grammatical_text(target_feedbacks)} needing improvement, as follows: \n\n"
-            f"Problem: {context.get('problem')} \nRationale: {context.get('problem_rationale')} \n\n"
-            + self._format_feedbacks('problem', {metric: feedback for metric, feedback in context['problem_feedbacks'].items() if metric in target_feedbacks})
-        )
-        # Final
-        prompt += (
-            f"Finally, with these reviews and feedback about {list_of_items_to_grammatical_text(target_feedbacks)} in mind while maintaining the strengths in {list_of_items_to_grammatical_text(other_feedbacks)}, please craft a revised version of the problem with the rationale, in the format of \nProblem: \nRationale: \n"
-        )
+        # note: the original pipeline uses also ratings if the paper has already been generated and so thaere are already some initial ratings
         return prompt
 
     def parse_output(self, text: str) -> Dict[str, str]:
-        match = re.search(r"Problem:\s*(.*?)\s*Rationale:\s*(.*)", text, re.DOTALL)
+        match = re.search(r"target_Problem:\s*(.*?)\s*target_Problem_Rationale:\s*(.*)", text, re.DOTALL)
         return (
-            {'problem': match.group(1).strip(), 'problem_rationale': match.group(2).strip()}
-            if match else {'problem': None, 'problem_rationale': None}
+            {'target_problem': match.group(1).strip(), 'target_problem_rationale': match.group(2).strip()}
+            if match else {'target_problem': None, 'target_problem_rationale': None}
         )

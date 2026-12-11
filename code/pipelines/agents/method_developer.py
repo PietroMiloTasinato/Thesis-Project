@@ -58,13 +58,21 @@ class MethodDeveloper(BaseAgent):
         prompt += (
             "Your approach should be systematic: \n"
             "- Start by thoroughly reading the research problem and its rationale, to understand your primary focus. \n"
+            "- Then read carefully the method used by the target paper, this should give you a starting point but the method you are going to generate needs to be new and innovative. \n"
             "- Next, proceed to review the titles and abstracts of existing studies, to gain a broader perspective and insights relevant to the primary research topic. \n"
             "- Finally, explore the entities to further broaden your perspective, drawing upon a diverse pool of inspiration and information, while keeping in mind that not all may be relevant. \n\n"
         )
+        
+        prompt +=(
+            f"If present, you should pay close attention to the human feedback provided by an expert that reviewed your generated prompt: \n {context["human feedback"]} \n"
+        )
+
+        
         # Materials
         prompt += (
             "I am going to provide the research problem, existing studies (target paper & related papers), and entities, as follows: \n\n"
             f"Research problem: {context.get('problem')} \nRationale: {context.get('problem_rationale')} \n\n"
+            + context["target_method"] +"\n"
             + self._format_target_paper(context['paper'])
             + self._format_related_papers(context['references'])
             + self._format_entities(context['entities'])
@@ -100,6 +108,12 @@ class MethodDeveloper(BaseAgent):
             f"- Next, familiarize yourself with the definitions of the target evaluation criteria identified as the primary areas for improvement: {list_of_items_to_grammatical_text(target_feedbacks)}, and then proceed to carefully read the reviews and feedback provided by expert reviewers on these criteria. \n"
             "- Finally, based on the insights gained from the reviews and feedback, refine your scientific method and its rationale, ensuring that the revised method is clear, valid, rigorous, innovative, and generalizable to its field. \n\n"
         )
+        
+        prompt +=(
+            f"If present, you should pay close attention to the human feedback provided by an expert that reviewed your generated prompt: \n {context["human feedback"]} \n"
+        )
+
+        
         # Materials
         prompt += (
             f"I am going to provide the previous method with its rationale, followed by each of the evaluation criteria, reviews, and feedback for {list_of_items_to_grammatical_text(target_feedbacks)} needing improvement, as follows: \n\n"

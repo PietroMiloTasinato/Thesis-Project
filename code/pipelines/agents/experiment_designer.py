@@ -52,21 +52,29 @@ class ExperimentDesigner(BaseAgent):
             "Understanding of the research problem, scientific method, existing studies, and entities is essential: \n"
             "- The research problem has been formulated based on an in-depth review of existing studies and a potential exploration of relevant entities. \n"
             "- The scientific method has been proposed to tackle the research problem, which has been informed by insights gained from existing studies and relevant entities. \n"
-            "- The existing studies refer to the target paper that has been pivotal in identifying the problem and method, as well as the related papers that have been additionally referenced in the discovery phase of the problem and method, all serving as foundational material for designing the experiment. \n"
+            "- The existing studies refer to the target paper that has been pivotal in identifying the problem and method, the experiment used in the target paper, as well as the related papers that have been additionally referenced in the discovery phase of the problem and method, all serving as foundational material for designing the experiment. \n"
             "- The entities can include topics, keywords, individuals, events, or any subjects with possible direct or indirect connections to the existing studies, serving as auxiliary sources of inspiration or information that may be instrumental in your experiment design. \n\n"
         )
         # Approach
         prompt += (
             "Your approach should be systematic: \n"
             "- Start by thoroughly reading the research problem and its rationale followed by the proposed method and its rationale, to pinpoint your primary focus. \n"
+            "- Then read carefully the experiment used in the target paper, this should give you a starting point but the experiment you are going to generate needs to be new and innovative.\n"
             "- Next, proceed to review the titles and abstracts of existing studies, to gain a broader perspective and insights relevant to the primary research topic. \n"
             "- Finally, explore the entities to further broaden your perspective, drawing upon a diverse pool of inspiration and information, while keeping in mind that not all may be relevant. \n\n"
         )
+        
+        prompt +=(
+            f"If present, you should pay close attention to the human feedback provided by an expert that reviewed your generated prompt: \n {context["human feedback"]} \n"
+        )
+        
+        
         # Materials
         prompt += (
             "I am going to provide the research problem, scientific method, existing studies (target paper & related papers), and entities, as follows: \n\n"
             f"Research problem: {context.get('problem')} \nRationale: {context.get('problem_rationale')} \n\n"
             f"Scientific method: {context.get('method')} \nRationale: {context.get('method_rationale')} \n\n"
+            + context['target_experiment'] + "\n"
             + self._format_target_paper(context['paper'])
             + self._format_related_papers(context['references'])
             + self._format_entities(context['entities'])
@@ -104,6 +112,12 @@ class ExperimentDesigner(BaseAgent):
             f"- Next, familiarize yourself with the definitions of the target evaluation criteria identified as the primary areas for improvement: {list_of_items_to_grammatical_text(target_feedbacks)}, and then proceed to carefully read the reviews and feedback provided by expert reviewers on these criteria. \n"
             "- Finally, based on the insights gained from the reviews and feedback, refine your experiment design and its rationale, ensuring that the revised experiment is clear, robust, reproducible, valid, and feasible. \n\n"
         )
+        
+        prompt +=(
+            f"If present, you should pay close attention to the human feedback provided by an expert that reviewed your generated prompt: \n {context["human feedback"]} \n"
+        )
+        
+        
         # Materials
         prompt += (
             f"I am going to provide the experiment design with its rationale, followed by each of the evaluation criteria, reviews, and feedback for {list_of_items_to_grammatical_text(target_feedbacks)} needing improvement, as follows: \n\n"

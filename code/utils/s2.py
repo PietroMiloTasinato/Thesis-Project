@@ -7,7 +7,7 @@ import torch
 from sentence_transformers.util import cos_sim
 
 load_dotenv()
-
+# semantic scholar API key
 S2_API_KEY = os.getenv('S2_API_KEY')
 HEADERS = {'x-api-key': S2_API_KEY}
 

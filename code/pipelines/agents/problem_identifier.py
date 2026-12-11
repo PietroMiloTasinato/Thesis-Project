@@ -45,7 +45,7 @@ class ProblemIdentifier(BaseAgent):
         # Intro
         prompt = (
             "You are going to generate a research problem that should be original, clear, feasible, relevant, and significant to its field. "
-            f"This will be based on the title and abstract of the target paper, those of {len(context['references'])} related papers in the existing literature, "
+            f"This will be based on the title and abstract of the target paper, the problem that paper addresses, those of {len(context['references'])} related papers in the existing literature, "
             f"and {len(context['entities'])} entities potentially connected to the research area. \n\n"
         )
         # Understanding
@@ -58,7 +58,7 @@ class ProblemIdentifier(BaseAgent):
         # Approach
         prompt += (
             "Your approach should be systematic: \n"
-            "- Start by thoroughly reading the title and abstract of the target paper to understand its core focus. \n"
+            "- Start by thoroughly reading the title, abstract and the core problem of the target paper to understand its core focus. \n"
             "- Next, proceed to read the titles and abstracts of the related papers to gain a broader perspective and insights relevant to the primary research topic. \n"
             "- Finally, explore the entities to further broaden your perspective, drawing upon a diverse pool of inspiration and information, while keeping in mind that not all may be relevant. \n\n"
         )
@@ -66,9 +66,15 @@ class ProblemIdentifier(BaseAgent):
         prompt += (
             "I am going to provide the target paper, related papers, and entities, as follows: \n\n"
             + self._format_target_paper(context['paper'])
+            + context["target_problem"] + "\n"
             + self._format_related_papers(context['references'])
             + self._format_entities(context['entities'])
         )
+
+        prompt +=(
+            f"If present, you should pay close attention to the human feedback provided by an expert that reviewed your generated prompt: \n {context["human feedback"]} \n"
+        )
+        
         # Final
         prompt += (
             "With the provided target paper, related papers, and entities, your objective now is to formulate a research problem that not only builds upon these existing studies but also strives to be original, clear, feasible, relevant, and significant. "
@@ -95,6 +101,12 @@ class ProblemIdentifier(BaseAgent):
             f"- Next, familiarize yourself with the definitions of the target evaluation criteria identified as the primary areas for improvement: {list_of_items_to_grammatical_text(target_feedbacks)}, and then proceed to carefully read the reviews and feedback provided by expert reviewers on these criteria. \n"
             "- Finally, based on the insights gained from the reviews and feedback, refine your research problem and its rationale, ensuring that the revised problem is original, clear, feasible, relevant, and significant to its field. \n\n"
         )
+        
+        prompt +=(
+            f"If present, you should pay close attention to the human feedback provided by an expert that reviewed your generated prompt: \n {context["human feedback"]} \n"
+        )
+
+        
         # Materials
         prompt += (
             f"I am going to provide the previous problem with its rationale, followed by each of the evaluation criteria, reviews, and feedback for {list_of_items_to_grammatical_text(target_feedbacks)} needing improvement, as follows: \n\n"

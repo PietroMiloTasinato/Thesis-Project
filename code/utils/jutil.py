@@ -137,7 +137,7 @@ def _read_page(page: pymupdf.Page, number: int) -> _Page:
     return result
 
 
-def _body_font_size(pages: list[_Page]) -> float: 
+def _body_font_size(pages: list[_Page]) -> float: # finds the most common font size and treats it as the body text size
     counter: Counter = Counter()
     for p in pages:
         for b in p.blocks:
@@ -156,7 +156,7 @@ def _read_footnotes(pages: list[_Page]) -> set[str]: # method to hanle footnotes
     return {sig for sig, nums in seen.items() if len(nums) >= threshold}
 
 
-def _signature(text: str) -> str:
+def _signature(text: str) -> str: # replaces common headers
     return re.sub(r"\d+", "#", text.lower()).strip()
 
 
@@ -332,7 +332,7 @@ def _merge(parts: list[str], separator: str, repair_hyphens: bool) -> str:
             out = part
         elif repair_hyphens and len(out) > 1 and out[-1] == "-" and out[-2].isalpha() \
                 and part[0].islower():
-            out = out[:-1] + part            # "classi-" + "fier"  ->  "classifier"
+            out = out[:-1] + part
         else:
             out += separator + part
     return out
